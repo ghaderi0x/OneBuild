@@ -3,42 +3,109 @@ package cmd
 import (
 	"fmt"
 	"os"
+	"time"
 
 	"onebuild/internal/selfupdate"
 	"onebuild/internal/ui"
 )
 
-const Version = "1.0.0"
+// Version is the running version. Release builds overwrite it with the git
+// tag via -ldflags "-X onebuild/cmd.Version=1.2.3", so a tag and the binary
+// can never disagree (which would make the updater offer the same update
+// forever).
+var Version = "1.0.1"
+
+type updateResult struct {
+	latest string
+	newer  bool
+}
+
+// startUpdateCheck looks for a newer release in the background so the
+// command itself is never delayed by a slow network.
+func startUpdateCheck() <-chan updateResult {
+	ch := make(chan updateResult, 1)
+	go func() {
+		latest, newer := selfupdate.CheckForUpdate(Version)
+		ch <- updateResult{latest, newer}
+	}()
+	return ch
+}
 
 func Execute() {
 	args := os.Args[1:]
+	cmdName := ""
+	if len(args) > 0 {
+		cmdName = args[0]
+	}
+
+	// Every run (except update/version, which deal with versions themselves)
+	// checks whether a newer release exists.
+	var check <-chan updateResult
+	switch cmdName {
+	case "update", "version", "-v", "--version":
+	default:
+		check = startUpdateCheck()
+	}
+	notice := func(interactive bool) {
+		if check == nil {
+			return
+		}
+		select {
+		case r := <-check:
+			check = nil
+			if !r.newer {
+				return
+			}
+			fmt.Println()
+			ui.Warn("A newer version of OneBuild is available: %s (you have v%s).", r.latest, Version)
+			if interactive && ui.AskYesNo("Update now?", true) {
+				runUpdate()
+				fmt.Println()
+				ui.Info("Please run your command again to use the new version.")
+				os.Exit(0)
+			}
+			if !interactive {
+				ui.Info("Run 'onebuild update' to update.")
+			}
+			fmt.Println()
+		case <-time.After(2 * time.Second):
+			// slow or offline: stay quiet
+		}
+	}
+
 	if len(args) == 0 {
 		ui.ClearScreen()
 		ui.Banner()
 		printHelp()
+		notice(false)
 		return
 	}
 
 	switch args[0] {
 	case "build":
 		ui.ClearScreen()
-		checkForUpdateNotice()
+		ui.Banner()
+		notice(true)
 		runBuild()
 	case "history":
 		ui.ClearScreen()
 		runHistory(args[1:])
+		notice(false)
 	case "auth":
 		ui.ClearScreen()
 		runAuth(args[1:])
+		notice(false)
 	case "logout":
 		ui.ClearScreen()
 		runAuth([]string{"logout"})
 	case "ios-cert":
 		ui.ClearScreen()
 		runIOSCert(args[1:])
+		notice(false)
 	case "doctor":
 		ui.ClearScreen()
 		runDoctor()
+		notice(false)
 	case "update":
 		ui.ClearScreen()
 		runUpdate()
@@ -48,18 +115,11 @@ func Execute() {
 		ui.ClearScreen()
 		ui.Banner()
 		printHelp()
+		notice(false)
 	default:
 		ui.Error("Unknown command: %s", args[0])
 		printHelp()
 		os.Exit(1)
-	}
-}
-
-func checkForUpdateNotice() {
-	latest, hasUpdate := selfupdate.CheckForUpdate(Version)
-	if hasUpdate {
-		ui.Warn("A newer version (%s) is available. Run 'onebuild update' to update.", latest)
-		fmt.Println()
 	}
 }
 

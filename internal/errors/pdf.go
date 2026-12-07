@@ -3,18 +3,19 @@ package errors
 import (
 	"bytes"
 	"fmt"
+	"regexp"
 	"strings"
 )
 
 const (
-	pageWidth     = 612.0
-	pageHeight    = 792.0
-	marginX       = 40.0
-	marginTop     = 44.0
-	marginBottom  = 44.0
-	fontSize      = 10.0
-	leading       = 13.0
-	charsPerLine  = 92
+	pageWidth    = 612.0
+	pageHeight   = 792.0
+	marginX      = 40.0
+	marginTop    = 44.0
+	marginBottom = 44.0
+	fontSize     = 10.0
+	leading      = 13.0
+	charsPerLine = 92
 )
 
 type Section struct {
@@ -22,33 +23,59 @@ type Section struct {
 	Lines   []string
 }
 
+// wrapLine splits on characters (not bytes) so multi-byte UTF-8 text is never
+// cut in the middle of a character.
 func wrapLine(line string, width int) []string {
-	if len(line) <= width {
+	runes := []rune(line)
+	if len(runes) <= width {
 		return []string{line}
 	}
 	var out []string
-	for len(line) > width {
-		cut := width
-		out = append(out, line[:cut])
-		line = line[cut:]
+	for len(runes) > width {
+		out = append(out, string(runes[:width]))
+		runes = runes[width:]
 	}
-	if len(line) > 0 {
-		out = append(out, line)
+	if len(runes) > 0 {
+		out = append(out, string(runes))
 	}
 	return out
 }
 
-func escapePDFString(s string) string {
-	s = strings.ReplaceAll(s, "\\", "\\\\")
-	s = strings.ReplaceAll(s, "(", "\\(")
-	s = strings.ReplaceAll(s, ")", "\\)")
+// CleanLine removes things that make logs unreadable in a PDF or terminal:
+// ANSI colour codes, carriage returns, tabs and other control characters.
+func CleanLine(s string) string {
+	s = ansiPattern.ReplaceAllString(s, "")
+	s = strings.ReplaceAll(s, "\t", "    ")
 	var b strings.Builder
 	for _, r := range s {
-		if r > 126 {
-			b.WriteRune('?')
+		if r == '\r' {
+			continue
+		}
+		if r < 32 || r == 127 {
 			continue
 		}
 		b.WriteRune(r)
+	}
+	return b.String()
+}
+
+var ansiPattern = regexp.MustCompile("\x1b\\[[0-9;?]*[ -/]*[@-~]")
+
+// escapePDFString makes a line safe inside a PDF (...) string. The built-in
+// Courier font only covers printable ASCII, so anything else becomes '?'.
+func escapePDFString(s string) string {
+	s = CleanLine(s)
+	var b strings.Builder
+	for _, r := range s {
+		switch {
+		case r == '\\' || r == '(' || r == ')':
+			b.WriteRune('\\')
+			b.WriteRune(r)
+		case r > 126:
+			b.WriteRune('?')
+		default:
+			b.WriteRune(r)
+		}
 	}
 	return b.String()
 }

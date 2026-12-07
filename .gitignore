@@ -1,0 +1,6 @@
+# binaries
+/onebuild
+/onebuild.exe
+/dist/
+*.test
+.DS_Store

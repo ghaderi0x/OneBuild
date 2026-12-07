@@ -3,13 +3,13 @@ package ghapi
 import "fmt"
 
 type CheckRun struct {
-	ID              int64  `json:"id"`
-	Name            string `json:"name"`
-	Status          string `json:"status"`
-	Conclusion      string `json:"conclusion"`
-	HTMLURL         string `json:"html_url"`
-	AnnotationsCount int   `json:"-"`
-	Output          struct {
+	ID               int64  `json:"id"`
+	Name             string `json:"name"`
+	Status           string `json:"status"`
+	Conclusion       string `json:"conclusion"`
+	HTMLURL          string `json:"html_url"`
+	AnnotationsCount int    `json:"-"`
+	Output           struct {
 		AnnotationsCount int `json:"annotations_count"`
 	} `json:"output"`
 }

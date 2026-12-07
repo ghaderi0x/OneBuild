@@ -1,343 +1,256 @@
 <div align="center">
 
-# ⚡ OneBuild
+<img src="docs/banner.svg" alt="OneBuild — build Flutter apps for every platform, from any computer, no Mac required" width="100%">
 
-**Build your Flutter app for Android, iOS, Web, Windows, Linux and macOS —
-from any computer, with no Mac required for iOS.**
+<br>
 
-OneBuild is a zero-dependency CLI that turns GitHub Actions (including real
-hosted macOS runners) into your personal build farm. You answer a few
-questions; OneBuild does the rest.
+**Build your Flutter app for Android, iOS, Web, Windows, Linux and macOS —<br>from any computer, with no Mac and no local toolchain.**
 
-[![Go Report](https://img.shields.io/badge/Go-1.21%2B-00ADD8?logo=go&logoColor=white)](https://go.dev)
-[![License: MIT](https://img.shields.io/github/license/ghaderi0x/onebuild)](LICENSE)
-[![Latest release](https://img.shields.io/github/v/release/ghaderi0x/onebuild?include_prereleases)](https://github.com/ghaderi0x/onebuild/releases/latest)
-[![Platforms](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-informational)](#-download--run-recommended--no-go-needed)
-[![Zero dependencies](https://img.shields.io/badge/dependencies-stdlib%20only-brightgreen)](#-why-onebuild)
+<br>
+
+[![Latest release](https://img.shields.io/github/v/release/ghaderi0x/onebuild?include_prereleases&style=for-the-badge&color=6366f1&label=release)](https://github.com/ghaderi0x/onebuild/releases/latest)
+[![License: MIT](https://img.shields.io/github/license/ghaderi0x/onebuild?style=for-the-badge&color=22d3ee)](LICENSE)
+[![Go](https://img.shields.io/badge/Go-1.21%2B-00ADD8?style=for-the-badge&logo=go&logoColor=white)](https://go.dev)
+[![Zero dependencies](https://img.shields.io/badge/dependencies-stdlib%20only-brightgreen?style=for-the-badge)](#-your-code-your-data-your-github)
+[![Platforms](https://img.shields.io/badge/runs%20on-Windows%20%7C%20macOS%20%7C%20Linux-informational?style=for-the-badge)](#-install)
 
 **[English](README.md) · [فارسی](README.fa.md)**
 
+[**Install**](#-install) &nbsp;•&nbsp; [**Quick start**](#-quick-start) &nbsp;•&nbsp; [**Privacy**](#-your-code-your-data-your-github) &nbsp;•&nbsp; [**Updating**](#-updating-onebuild) &nbsp;•&nbsp; [**FAQ**](#-faq--troubleshooting)
+
 </div>
 
 <br>
+
+## ✨ What is OneBuild?
+
+Flutter developers on Windows or Linux can't build an iOS app locally — Xcode only
+runs on macOS. Buying a Mac just to ship one platform is a real barrier for solo
+developers and small teams.
+
+**OneBuild removes that barrier.** It's a single small program that turns
+**GitHub Actions** — including GitHub's real hosted **macOS** machines — into your
+personal build farm. You answer a few questions in the terminal; OneBuild uploads
+your project, starts the build, waits for it, and drops the finished
+`.apk` / `.aab` / `.ipa` / `.exe` / web build into a folder on your computer.
 
 <div align="center">
 
-<img src="docs/screen.png" alt="OneBuild demo — from flutter project to APK/IPA in a few prompts" width="720">
+<img src="docs/screen.png" alt="OneBuild in the terminal: from a Flutter project to APK/IPA in a few prompts" width="720">
 
 </div>
 
 <br>
+
+| | Without OneBuild | With OneBuild |
+| :-- | :-- | :-- |
+| 🍎 Build iOS on Windows/Linux | ❌ Not possible | ✅ Yes, on GitHub's macOS runners |
+| 🧰 Local toolchain | Flutter + Xcode + Android Studio | ✅ None — GitHub's runners already have it |
+| 🚀 Several platforms | One at a time, by hand | ✅ All targets in parallel |
+| 💸 Cost | A Mac (~$1000+) | GitHub Actions minutes (free quota — see [FAQ](#-faq--troubleshooting)) |
 
 ---
 
 ## 📚 Table of contents
 
-- [Why OneBuild](#-why-onebuild)
+- [Highlights](#-highlights)
 - [How it works](#-how-it-works)
-- [Requirements](#-requirements)
-- [Download & run (recommended)](#-download--run-recommended--no-go-needed)
-  - [Windows (PowerShell) — step by step](#windows-powershell--step-by-step)
-  - [macOS / Linux](#macos--linux)
-- [Build from source (for Go developers)](#-build-from-source-for-go-developers)
-  - [Windows (PowerShell) — step by step](#windows-powershell--step-by-step-1)
-  - [macOS / Linux](#macos--linux-1)
+- [Your code, your data, your GitHub](#-your-code-your-data-your-github)
+- [Install](#-install)
 - [Quick start](#-quick-start)
 - [Step-by-step guide](#-step-by-step-guide)
-  - [1. Create a GitHub token](#1-create-a-github-token)
-  - [2. Run the build wizard](#2-run-the-build-wizard)
-  - [3. Pick your project source](#3-pick-your-project-source)
-  - [4. Pick your build targets](#4-pick-your-build-targets)
-  - [5. Signed iOS builds (optional)](#5-signed-ios-builds-optional)
-  - [Getting a certificate without a Mac](#getting-a-certificate-without-a-mac)
-  - [6. Watching the build](#6-watching-the-build)
-  - [7. Getting your files](#7-getting-your-files)
-  - [8. When a build fails](#8-when-a-build-fails)
-- [The `history` command](#-the-history-command)
-- [The `doctor` command](#-the-doctor-command)
-- [Keeping OneBuild up to date](#-keeping-onebuild-up-to-date)
-- [All commands](#-all-commands)
+- [Updating OneBuild](#-updating-onebuild)
+- [Signed iOS builds & certificates without a Mac](#-signed-ios-builds)
+- [Commands](#-all-commands)
 - [Where things are stored](#-where-things-are-stored-on-your-machine)
 - [FAQ / Troubleshooting](#-faq--troubleshooting)
-- [Extending to other frameworks](#-extending-to-other-frameworks)
+- [Build from source](#-build-from-source-for-go-developers)
+- [Contributing & releases](#-contributing--releases)
 - [License](#-license)
 
 ---
 
-## 🤔 Why OneBuild
+## 🌟 Highlights
 
-Flutter developers on Windows or Linux can't produce an iOS build locally —
-Xcode only runs on macOS. Buying a Mac just to ship iOS builds is a real
-barrier for solo developers and small teams.
+<table>
+<tr>
+<td width="50%" valign="top">
 
-OneBuild works around this by letting **GitHub's hosted macOS runners**
-(free within GitHub's usage limits) build your iOS app for you — along with
-every other platform Flutter supports, triggered from a single command on
-your own machine.
+**🎯 Smart about your project**<br>
+Detects the right Flutter version (`.fvmrc`, `pubspec.yaml`), finds your app in
+monorepo sub-folders, supports flavors and `--dart-define`, runs `build_runner`
+when you use it, and creates missing platform folders on the runner.
 
-|                         | Without OneBuild        | With OneBuild                     |
-| ----------------------- | ------------------------ | ---------------------------------- |
-| Build iOS on Windows/Linux | ❌ Not possible            | ✅ Yes, via macOS Actions runners |
-| Local toolchain needed   | Flutter + Xcode + Android Studio | ❌ None — GitHub runners have it all |
-| Multi-platform build     | Manual, one at a time    | ✅ All targets in parallel         |
-| Cost                     | A Mac (~$1000+)          | Free GitHub Actions minutes        |
+</td>
+<td width="50%" valign="top">
+
+**🔒 Private by design**<br>
+No OneBuild servers, no accounts, no telemetry. Your code goes to *your* GitHub
+repository and nowhere else. [Read more →](#-your-code-your-data-your-github)
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+**📱 Real iOS builds without a Mac**<br>
+Unsigned `.ipa` with zero setup, or fully **signed** `.ipa` — OneBuild even
+generates the Apple certificate request for you on Windows or Linux.
+
+</td>
+<td valign="top">
+
+**🧠 Helpful when things break**<br>
+Shows the part of the log around the *actual* error, adds hints for common
+problems, and can save a PDF failure report.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+**⚡ Zero dependencies**<br>
+One static binary built with the Go standard library only. Nothing to install,
+nothing to configure.
+
+</td>
+<td valign="top">
+
+**🔄 Always current**<br>
+Checks for a new version every time it runs and updates itself with one
+command — verified with a checksum.
+
+</td>
+</tr>
+</table>
 
 ---
 
 ## ⚙️ How it works
 
-OneBuild never compiles anything on your machine. It's a thin, secure
-remote control for GitHub Actions: it pushes your code, writes the workflow,
-triggers the run, and brings the finished artifacts back to you.
+OneBuild never compiles anything on your machine. It's a thin, secure remote
+control for GitHub Actions: it uploads your code, writes the workflow, starts the
+run, and brings the finished artifacts back.
 
 ```mermaid
 flowchart LR
-    A["💻 Your computer<br/>Flutter project"] -->|"1 · onebuild build"| B["🧙 OneBuild CLI<br/>wizard asks a few questions"]
-    B -->|"2 · push code +<br/>generate workflow"| C["📦 GitHub Repository<br/>(yours)"]
-    C -->|"3 · triggers"| D["⚙️ GitHub Actions"]
+    A["💻 Your computer<br/>Flutter project"] -->|"1 · onebuild build"| B["🧙 OneBuild CLI<br/>a few questions"]
+    B -->|"2 · push code +<br/>generate workflow"| C["📦 Your GitHub repository"]
+    C -->|"3 · start run"| D["⚙️ GitHub Actions"]
 
     D --> E["🤖 Ubuntu runner<br/>Android · Web · Linux"]
     D --> F["🍎 macOS runner<br/>iOS · macOS"]
     D --> G["🪟 Windows runner<br/>Windows desktop"]
 
-    E -->|"4 · build artifacts"| H["☁️ Actions artifacts"]
-    F -->|"4 · build artifacts"| H
-    G -->|"4 · build artifacts"| H
+    E -->|"4 · artifacts"| H["☁️ Actions artifacts"]
+    F -->|"4 · artifacts"| H
+    G -->|"4 · artifacts"| H
 
-    H -->|"5 · downloaded automatically"| I["📁 ~/OneBuild-output/<br/>.apk · .ipa · .exe · .app ..."]
+    H -->|"5 · downloaded automatically"| I["📁 ~/OneBuild-output/<br/>.apk · .aab · .ipa · .exe · web ..."]
 
     style A fill:#1e2327,stroke:#4a5568,color:#fff
-    style B fill:#00ADD8,stroke:#00ADD8,color:#fff
+    style B fill:#6366f1,stroke:#6366f1,color:#fff
     style C fill:#24292f,stroke:#4a5568,color:#fff
     style D fill:#2b3137,stroke:#4a5568,color:#fff
     style E fill:#0d1117,stroke:#4a5568,color:#fff
     style F fill:#0d1117,stroke:#4a5568,color:#fff
     style G fill:#0d1117,stroke:#4a5568,color:#fff
     style H fill:#2b3137,stroke:#4a5568,color:#fff
-    style I fill:#1e2327,stroke:#00ADD8,color:#00e0ff
+    style I fill:#1e2327,stroke:#22d3ee,color:#a5f3fc
 ```
 
-1. **You run `onebuild build`** — a short interactive wizard asks where
-   your project is and which platforms you want.
-2. **OneBuild pushes your code** to a GitHub repository (yours) and drops
-   in a `.github/workflows/onebuild.yml` tailored to the targets you chose.
-3. **GitHub Actions takes over** — one job per platform, all running in
-   parallel on GitHub's own hosted runners (Ubuntu, macOS, Windows).
-4. **Each runner builds your app** with the real Flutter/Xcode/Gradle
-   toolchain and uploads the result as a build artifact.
-5. **OneBuild waits, then downloads everything** into a timestamped folder
-   on your machine — no manual clicking through the Actions UI.
-
-Everything that touches your Apple credentials, GitHub token, and signing
-material stays either on your machine (encrypted) or inside GitHub's own
-encrypted Actions secrets — OneBuild's own servers don't exist; there's
-nothing to trust but your own GitHub account.
+1. **Run `onebuild build`** — a short wizard asks where your project is and which platforms you want.
+2. **OneBuild uploads your code** to a GitHub repository that belongs to you and adds a tailored `.github/workflows/onebuild.yml`.
+3. **GitHub Actions takes over** — one job per platform, all in parallel on GitHub's own Ubuntu, macOS and Windows machines.
+4. **Each machine builds your app** with the real Flutter / Gradle / Xcode toolchain and uploads the result.
+5. **OneBuild downloads everything** into a timestamped folder on your computer.
 
 ---
 
-## ✅ Requirements
+## 🔐 Your code, your data, your GitHub
 
-- A **GitHub account** (free tier works — Actions minutes may be limited,
-  see [FAQ](#-faq--troubleshooting)).
-- **Nothing else.** OneBuild does **not** need Flutter, Xcode, Android
-  Studio, or even git installed locally — it only needs those on the
-  GitHub Actions runner, which GitHub already provides.
+> **We never see your code, your keys or your builds — because there is no "we" in the loop.**
+> OneBuild has no server, no database, no account system and no analytics.
+> Everything happens between **your computer** and **your own GitHub account**.
+
+| Question | Honest answer |
+| :-- | :-- |
+| **Do you store my source code?** | **No.** Your code is uploaded only to a repository **in your own GitHub account**. OneBuild's author never receives a copy. |
+| **Do you store my builds (APK, IPA…)?** | **No.** Builds are produced by GitHub Actions and downloaded straight to your computer. |
+| **Do you store my GitHub token?** | **No.** It is saved *encrypted, on your machine only* (`~/.onebuild/`). Remove it anytime with `onebuild logout`. |
+| **Do you store my Apple certificate or passwords?** | **No.** Signing material lives in your repository's encrypted **GitHub Actions secrets**, which only your workflow can read. Keys generated by `onebuild ios-cert` stay in a folder on your computer. |
+| **Is there telemetry or tracking?** | **No.** There is none. |
+| **What does OneBuild connect to?** | Only **`api.github.com`** (to create the repo, start the build, download results, and check for new OneBuild versions) and GitHub's download servers. |
+| **Can I check this myself?** | **Yes.** OneBuild is open source (MIT) and written with the Go standard library only — there are no third-party packages to hide anything in. Read the code, or build it yourself. |
+
+**Good habits that keep you in control**
+
+- Use a **private** repository (it's the default). If you choose public, OneBuild automatically skips keystores, `.env` files and other secret-looking files.
+- Create the GitHub token with only the **`repo`** and **`workflow`** scopes, and give it an expiry date.
+- When you're done with a project, delete the repository on GitHub — everything OneBuild created goes with it. To remove the token from your computer: `onebuild logout`.
+- Remember that GitHub itself processes your code on its runners under [GitHub's terms](https://docs.github.com/en/site-policy). That is the trade-off of using GitHub Actions, and it is the *only* third party involved.
 
 ---
 
-## 📦 Download & run (recommended — no Go needed)
+## 📦 Install
 
-This is the fastest path: grab a ready-made binary and run it. **You do
-not need Go, Git, Flutter, or anything else installed for this option.**
-If you'd rather compile OneBuild yourself, skip ahead to
-[🛠️ Build from source](#-build-from-source-for-go-developers) instead —
-don't mix steps from both sections.
+Grab a ready-made binary — **no Go, Git, Flutter or anything else needed.**
 
-### Windows (PowerShell) — step by step
+### Windows (PowerShell)
 
-1. **Open PowerShell.** Click the Start menu, type `PowerShell`, and press
-   Enter (the regular blue "Windows PowerShell" is fine — you don't need
-   to run it as Administrator for any of this).
+```powershell
+# 1) create a folder and download the latest build
+New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\Tools\OneBuild" | Out-Null
+Set-Location "$env:USERPROFILE\Tools\OneBuild"
+Invoke-WebRequest -Uri "https://github.com/ghaderi0x/onebuild/releases/latest/download/onebuild-windows-amd64.exe" -OutFile "onebuild.exe"
+Unblock-File -Path ".\onebuild.exe"
 
-2. **Create a folder for OneBuild and move into it.** Copy-paste this
-   whole block as one piece — it creates `C:\Tools\OneBuild` and switches
-   into it:
+# 2) add it to your PATH (applies to NEW PowerShell windows)
+[Environment]::SetEnvironmentVariable("Path", "$env:Path;$env:USERPROFILE\Tools\OneBuild", "User")
+```
 
-   ```powershell
-   New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\Tools\OneBuild" | Out-Null
-   Set-Location "$env:USERPROFILE\Tools\OneBuild"
-   ```
+Close PowerShell, open a new window, and check:
 
-3. **Download the latest Windows build.** This URL always points at the
-   newest release, so you never have to look up a version number:
+```powershell
+onebuild version
+```
 
-   ```powershell
-   Invoke-WebRequest -Uri "https://github.com/ghaderi0x/onebuild/releases/latest/download/onebuild-windows-amd64.exe" -OutFile "onebuild.exe"
-   ```
+> If Windows shows a blue **"Windows protected your PC"** window, click **More info → Run anyway**.
+> That's normal for an open-source tool without a paid code-signing certificate, and you only do it once.
 
-4. **Unblock the file.** Windows marks anything downloaded from the
-   internet as "untrusted" by default — this one command clears that flag
-   so PowerShell won't nag you every time you run it:
+### macOS & Linux
 
-   ```powershell
-   Unblock-File -Path ".\onebuild.exe"
-   ```
-
-5. **Test that it works:**
-
-   ```powershell
-   .\onebuild.exe version
-   ```
-
-   You should see a version number printed. If instead you see a blue
-   **"Windows protected your PC"** SmartScreen popup, click **More info**,
-   then **Run anyway** — this is expected for an open-source tool without
-   a paid code-signing certificate, and you only have to do it once.
-
-6. **(Recommended) Add OneBuild to your PATH**, so you can type `onebuild`
-   from any folder instead of the full path every time:
-
-   ```powershell
-   [Environment]::SetEnvironmentVariable("Path", "$env:Path;$env:USERPROFILE\Tools\OneBuild", "User")
-   ```
-   ```powershell
-   $env:Path = [Environment]::GetEnvironmentVariable("Path", "User")
-   ```
-
-7. **Close this PowerShell window and open a brand-new one** (the PATH
-   change only applies to new windows), then confirm:
-
-   ```powershell
-   onebuild version
-   ```
-
-   If that prints a version number, you're done — jump to
-   [🚀 Quick start](#-quick-start).
-
-### macOS / Linux
-
-Download the file that matches your machine:
-
-| Platform              | File                          |
-| ---------------------- | ------------------------------ |
-| macOS (Apple Silicon)  | `onebuild-macos-arm64`         |
-| macOS (Intel)          | `onebuild-macos-intel`         |
-| Linux (x86_64)         | `onebuild-linux-amd64`         |
-| Linux (arm64)          | `onebuild-linux-arm64`         |
-
-Copy-paste the block for your platform as one piece (it downloads,
-makes the file executable, and tests it in one go — just swap the
-filename if yours is different from the example):
+| Platform | File |
+| :-- | :-- |
+| macOS (Apple Silicon) | `onebuild-macos-arm64` |
+| macOS (Intel) | `onebuild-macos-intel` |
+| Linux (x86_64) | `onebuild-linux-amd64` |
+| Linux (arm64) | `onebuild-linux-arm64` |
 
 ```bash
+# example for Linux x86_64 — change the file name for your platform
 curl -L -o onebuild "https://github.com/ghaderi0x/onebuild/releases/latest/download/onebuild-linux-amd64"
 chmod +x onebuild
-./onebuild version
-```
-
-```bash
-# macOS (Apple Silicon) example
-curl -L -o onebuild "https://github.com/ghaderi0x/onebuild/releases/latest/download/onebuild-macos-arm64"
-chmod +x onebuild
-./onebuild version
-```
-
-On macOS, if you see a warning that the file can't be opened because it's
-from an unidentified developer, go to **System Settings → Privacy &
-Security**, scroll down, and click **"Allow Anyway"** next to the OneBuild
-warning — then run `./onebuild version` again.
-
-Optional — move it onto your `PATH` so you can run `onebuild` from
-anywhere:
-
-```bash
 sudo mv onebuild /usr/local/bin/onebuild
 onebuild version
 ```
 
----
+On macOS, if you're told the file is from an unidentified developer, open
+**System Settings → Privacy & Security** and click **Allow Anyway**, then run it again.
 
-## 🛠️ Build from source (for Go developers)
-
-Only follow this section if you specifically want to **compile OneBuild
-yourself with Go** — for example, to try an unreleased change or to
-audit the code before running it. Most people should use
-[📦 Download & run](#-download--run-recommended--no-go-needed) above
-instead; don't combine steps from both sections.
-
-**Prerequisite:** [Go 1.21+](https://go.dev/dl/) and
-[Git](https://git-scm.com/downloads) installed on your machine. Check
-you already have them:
-
-```powershell
-go version
-git --version
-```
-
-### Windows (PowerShell) — step by step
-
-1. **Open PowerShell** (Start menu → type `PowerShell` → Enter).
-
-2. **Choose a folder to work in and clone the repository** — copy-paste
-   this whole block as one piece:
-
-   ```powershell
-   New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\Projects" | Out-Null
-   Set-Location "$env:USERPROFILE\Projects"
-   git clone https://github.com/ghaderi0x/onebuild
-   Set-Location onebuild
-   ```
-
-3. **Build the binary:**
-
-   ```powershell
-   go build -o onebuild.exe .
-   ```
-
-   This creates `onebuild.exe` right inside that `onebuild` folder — the
-   build itself usually takes just a few seconds.
-
-4. **Test it:**
-
-   ```powershell
-   .\onebuild.exe version
-   ```
-
-5. **(Recommended) Add it to your PATH** so you can run `onebuild` from
-   anywhere, the same way as the downloaded binary above:
-
-   ```powershell
-   [Environment]::SetEnvironmentVariable("Path", "$env:Path;$env:USERPROFILE\Projects\onebuild", "User")
-   ```
-
-   Close and reopen PowerShell, then confirm with `onebuild version`.
-
-### macOS / Linux
-
-```bash
-git clone https://github.com/ghaderi0x/onebuild
-cd onebuild
-go build -o onebuild .
-./onebuild version
-```
-
-Optionally move it onto your `PATH`:
-
-```bash
-sudo mv onebuild /usr/local/bin/onebuild
-```
+Prefer to compile it yourself? See [Build from source](#-build-from-source-for-go-developers).
 
 ---
 
 ## 🚀 Quick start
 
-```powershell
-onebuild auth login     # one-time: paste a GitHub token
-onebuild build           # answer a few questions, get your builds
-onebuild history          # see everything you've built before
+```bash
+onebuild auth login     # one time: paste a GitHub token
+onebuild build          # answer a few questions, get your builds
+onebuild history        # see everything you've built before
 ```
 
-That's the whole workflow. Everything below explains each step in detail.
+That's the whole workflow. Details below.
 
 ---
 
@@ -345,41 +258,27 @@ That's the whole workflow. Everything below explains each step in detail.
 
 ### 1. Create a GitHub token
 
-The first time you run `onebuild build` (or `onebuild auth login`
-directly), OneBuild asks for a **GitHub Personal Access Token** — this is
-how it creates repositories and starts builds on your behalf.
+The first time you run `onebuild build` (or `onebuild auth login`), OneBuild asks for a
+**GitHub Personal Access Token**. This is how it creates repositories and starts builds for you.
 
-1. Go to **https://github.com/settings/tokens/new**
-2. Give it any name, e.g. `onebuild`.
-3. Set an expiration you're comfortable with (or "No expiration").
-4. Under **scopes**, check:
-   - `repo` (full control of private repositories)
-   - `workflow` (update GitHub Action workflows)
-5. Click **Generate token**, then copy it — GitHub only shows it once.
-6. Paste it into OneBuild when asked.
+1. Open **https://github.com/settings/tokens/new**
+2. Name it (for example `onebuild`) and choose an expiry you're comfortable with.
+3. Tick the scopes **`repo`** and **`workflow`**.
+4. Click **Generate token** and copy it — GitHub shows it only once.
+5. Paste it into OneBuild.
 
-OneBuild encrypts this token and stores it in `~/.onebuild/` on your own
-machine (on Windows this is `%USERPROFILE%\.onebuild\`). You won't be
-asked again on future runs. To remove it at any time:
+The token is encrypted and stored in `~/.onebuild/` on your machine (on Windows:
+`%USERPROFILE%\.onebuild\`). You won't be asked again. Remove it any time with `onebuild logout`.
+The encryption key sits next to it in the same folder, so this protects the token from casual viewing and accidental sharing — treat that folder like any other credential store, and use a token with a short expiry.
 
-```powershell
-onebuild logout
-```
+> Fine-grained tokens work too if they have read/write access to **Contents**, **Actions** and
+> **Secrets**, and may create repositories. Classic tokens with `repo` + `workflow` are simpler.
 
-> Prefer a fine-grained token instead of a classic one? That works too, as
-> long as it has read/write access to **Contents**, **Actions**, and
-> **Secrets**, and is allowed to create new repositories (fine-grained
-> tokens need "All repositories" access with **Administration: write**
-> for that last part). Classic tokens with `repo` + `workflow` are
-> simpler and are what the steps above assume.
+### 2. Run the wizard
 
-### 2. Run the build wizard
-
-```powershell
+```bash
 onebuild build
 ```
-
-You'll see the OneBuild banner, then a short series of questions:
 
 ```
 ? Where is your Flutter project?
@@ -391,21 +290,20 @@ You'll see the OneBuild banner, then a short series of questions:
 ? App name (used for labels and history) [my_app]: My App
 ```
 
-### 3. Pick your project source
+### 3. Choose your project source
 
-- **Local folder** — point OneBuild at your Flutter project's root folder
-  (the one containing `pubspec.yaml`). OneBuild will:
-  - create a new GitHub repository for you (you choose the name and
-    whether it's private or public),
-  - add a `.github/workflows/onebuild.yml` file to your project,
-  - upload everything, skipping `build/`, `.dart_tool/`, `Pods/`,
-    `.gradle/`, `node_modules/`, and similar folders that don't belong in
-    version control.
-- **Existing GitHub repository** — if your project is already pushed to
-  GitHub, just give OneBuild the URL (or `owner/repo`). It won't touch
-  your files; it only adds/updates the workflow file and triggers a run.
+- **Local folder** — point OneBuild at the folder that holds `pubspec.yaml`. It will:
+  - create a new GitHub repository (you pick the name and private/public),
+  - upload what your build needs, skipping build output (`build/`), `.dart_tool/`, `Pods/`, `.gradle/`,
+    `node_modules/`, machine-specific files such as `android/local.properties`, and any workflows the
+    project already had,
+  - **never modify your own folder or your own `.git`**,
+  - skip keystores / `.env` files if the repository is public,
+  - find your Flutter app automatically if it lives in a sub-folder (monorepo).
+- **Existing GitHub repository** — give the URL (or `owner/repo`). OneBuild doesn't touch your files;
+  it only adds/updates its workflow file and starts a run. If the repo holds several Flutter apps, you choose one.
 
-### 4. Pick your build targets
+### 4. Choose your targets
 
 ```
 ? Which outputs do you want to build? (comma separated numbers, e.g. 1,3)
@@ -417,222 +315,132 @@ You'll see the OneBuild banner, then a short series of questions:
     6) Windows desktop
     7) Linux desktop
     8) macOS desktop
-> Enter numbers: 1,4,5
+> Enter numbers: 1,5
 ```
 
-Pick as many as you want in one run — each becomes its own job in the
-generated workflow, and they all build **in parallel** on GitHub's side.
+Pick as many as you like — each becomes its own job and they all build **in parallel**.
 
-### 5. Signed iOS builds (optional)
-
-If you selected the **signed iOS** target, OneBuild first asks for your
-Apple **Team ID** and export method (`ad-hoc`, `app-store`, `development`,
-or `enterprise`).
-
-It then checks whether your repository already has the four required
-GitHub Actions secrets, and prints exactly what's missing:
+Then a few optional build settings, all with sensible defaults:
 
 ```
-⚠ This repository is missing 4 required secret(s) for signed iOS builds:
-   - IOS_CERTIFICATE_BASE64
-   - IOS_CERTIFICATE_PASSWORD
-   - IOS_PROVISIONING_PROFILE_BASE64
-   - KEYCHAIN_PASSWORD
-
-Add them at:
-https://github.com/you/your-repo/settings/secrets/actions/new
+? Flutter version (stable, beta, or e.g. 3.24.5) [stable]:
+? Build flavor (leave empty if your app has no flavors):
+? Extra `flutter build` arguments, e.g. --dart-define=ENV=prod (empty for none):
 ```
 
-How to get each value:
+The Flutter version is **detected automatically** from `.fvmrc`, `.fvm/fvm_config.json` or
+`pubspec.yaml` (older projects that cap Dart below 3.0 use Flutter 3.7.12). If you use `build_runner`,
+code generation runs before the build, and missing platform folders (such as `linux/`) are created on the runner.
 
-| Secret                              | How to get it                                                                                                                                       |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `IOS_CERTIFICATE_BASE64`             | See [Getting a certificate without a Mac](#getting-a-certificate-without-a-mac) below.                                                              |
-| `IOS_CERTIFICATE_PASSWORD`           | The password you choose while running `onebuild ios-cert package`.                                                                                  |
-| `IOS_PROVISIONING_PROFILE_BASE64`    | Download the matching `.mobileprovision` from **https://developer.apple.com/account/resources/profiles/list**, then run `onebuild ios-cert encode`. |
-| `KEYCHAIN_PASSWORD`                  | Any password you make up — it only protects a temporary keychain created during the CI run, and is never used anywhere else.                       |
-
-Once the secrets are in place, go back to the OneBuild prompt and choose
-**"I've added them, check again."** You can also skip the signed iOS
-target and continue with your other selected outputs, or cancel entirely.
-
-> The unsigned iOS target needs no Apple account at all, but the
-> resulting `.ipa` **cannot be installed on a device as-is**. It needs to
-> be re-signed afterwards with a tool like AltStore, Sideloadly, or
-> TrollStore — this is a limitation of unsigned iOS builds in general,
-> not something OneBuild can work around.
-
-### Getting a certificate without a Mac
-
-Getting an Apple *distribution certificate* normally means opening
-Keychain Access on a Mac to generate a Certificate Signing Request (CSR).
-That's not actually an Apple requirement — it's just what Keychain Access
-automates. A CSR is a standard file format (PKCS#10), and OneBuild
-generates one itself, on any OS:
-
-```powershell
-onebuild ios-cert csr
-```
-
-This asks for your Apple ID email, your name, and a country code, then
-creates a private key and a `.certSigningRequest` file locally — nothing
-is sent anywhere at this step.
-
-Next:
-
-1. Go to **https://developer.apple.com/account/resources/certificates/add**
-2. Choose **Apple Distribution** (or **iOS Distribution**).
-3. Upload the `.certSigningRequest` file OneBuild just created.
-4. Download the certificate Apple gives you back (a `.cer` file).
-
-Then package it:
-
-```powershell
-onebuild ios-cert package
-```
-
-Give it the path to the downloaded `.cer` file and the private key from
-step 1, pick a password, and OneBuild builds the `.p12` file, base64-encodes
-it, and saves both — ready to paste as `IOS_CERTIFICATE_BASE64` and
-`IOS_CERTIFICATE_PASSWORD`.
-
-This step shells out to `openssl`. On Windows it's included with
-[Git for Windows](https://gitforwindows.org/) or WSL; on macOS/Linux it's
-preinstalled. If `openssl` isn't found, OneBuild prints the exact two
-commands to run yourself instead — nothing about this requires a Mac.
-
-You'll still need a **provisioning profile** tied to that certificate and
-your app's bundle ID — download it from
-**https://developer.apple.com/account/resources/profiles/list** (also
-possible from a browser on any OS), then:
-
-```powershell
-onebuild ios-cert encode path\to\profile.mobileprovision
-```
-
-to get the base64 value for `IOS_PROVISIONING_PROFILE_BASE64`.
-
-### 6. Watching the build
-
-Once everything is uploaded and the workflow is committed, OneBuild finds
-the resulting GitHub Actions run automatically and waits for it, showing a
-live status and elapsed time:
+### 5. Watch it build
 
 ```
 ✔ Workflow started: https://github.com/you/your-repo/actions/runs/123456
 ⠙ Building on GitHub Actions... status: in_progress (3m12s elapsed)
 ```
 
-Multi-platform builds can take anywhere from a few minutes (Android only)
-to 20–30 minutes (several platforms including iOS/macOS/Windows/Linux
-together — each hosted runner sets up its own toolchain from scratch,
-which is normal and not a sign anything is stuck). You can safely leave
-the terminal running in the background.
+A single Android build takes a few minutes; several platforms together can take 20–30 minutes because every
+GitHub machine sets up its toolchain from scratch. That's normal — you can leave the terminal running.
 
-### 7. Getting your files
-
-When the run finishes, OneBuild lists each job with its result:
+### 6. Get your files
 
 ```
 ✔ Android (.apk)   (https://github.com/you/your-repo/actions/runs/.../job/...)
 ✔ Web              (...)
-✖ iOS - signed with your certificate (.ipa)  (...)
 ```
 
-Then it downloads every successful artifact into:
+Successful artifacts are downloaded to:
 
 ```
 ~/OneBuild-output/<app-name>-<timestamp>/
 ```
 
-On Windows that's `%USERPROFILE%\OneBuild-output\<app-name>-<timestamp>\`,
-with one subfolder per artifact (`app-android-apk\`, `app-web\`, ...)
-containing the actual `.apk`, `.aab`, `.ipa`, or platform bundle GitHub
-Actions produced.
+(On Windows: `%USERPROFILE%\OneBuild-output\...`) with one sub-folder per artifact (`app-android-apk/`, `app-web/`, …).
+The Linux build arrives as `app-linux.tar.gz` and the macOS build as `app-macos.zip`, so executable
+permissions survive — unpack them before running.
 
-### 8. When a build fails
+> **Android note:** the `.apk` is built with `flutter build apk --release`. If your project has a release
+> keystore configured through `android/key.properties`, it is used (it is uploaded only to *private*
+> repositories). Otherwise Flutter's default debug signing applies — fine for testing, not for publishing on Google Play.
 
-For every failed job, OneBuild fetches that job's own log (not the whole
-run, so an Android failure doesn't drown out an iOS one) and shows you:
+### 7. When a build fails
 
-- which job failed, and a direct link to it,
-- any structured **GitHub annotations** on that job (e.g. from
-  `flutter analyze`, or `::error file=...,line=...::message` workflow
-  commands) — these come straight from GitHub's Checks API, so they're
-  exact, not guesses,
-- the last lines of that job's raw log, right in your terminal.
+For each failed job OneBuild fetches that job's own log and shows you:
 
-OneBuild deliberately does **not** try to guess the cause or suggest a fix
-— build failures are too varied and context-dependent for a keyword match
-to get right reliably. You get the real log; you (or a search engine, or
-the Flutter/Gradle/Xcode error message itself) are the best judge of what
-it means.
+- which job failed, with a direct link,
+- GitHub annotations on that job (exact, straight from GitHub's Checks API),
+- the part of the log **around the actual error**,
+- a one-line **hint** for common problems — wrong Flutter/Dart version, missing flavor, missing assets
+  or Firebase files, iOS signing mismatches, Java/Gradle version clashes. Hints are suggestions; the real
+  log is always shown and is the final word.
 
-If you'd like a copy to keep or share, OneBuild can save a PDF with the
-failed jobs, their annotations, and log tails — saved straight to your
-**Desktop**:
-
-```
-✔ PDF saved to C:\Users\you\Desktop\onebuild-error-report-20260901-111652-038.pdf
-```
+Want to keep or share it? OneBuild can save a **PDF failure report** to your Desktop.
 
 ---
 
-## 📜 The `history` command
+## 🔄 Updating OneBuild
 
-```powershell
-onebuild history
-```
-
-Shows every past build: app name, repository link, run link, date, and
-where each downloaded artifact ended up locally.
+**OneBuild checks for a new version every time it runs** — a quick background check against this
+repository's latest release (silently skipped if you're offline, and it never holds a command up for more than about two seconds).
 
 ```
-1. [✔] My App
-   Repo:   https://github.com/you/my-app
-   Run:    https://github.com/you/my-app/actions/runs/123456
-   Date:   2026-08-31 10:15
-   Artifacts:
-     - app-android-apk: C:\Users\you\OneBuild-output\my-app-20260831-101512\app-android-apk
-     - app-web: C:\Users\you\OneBuild-output\my-app-20260831-101512\app-web
+⚠ A newer version of OneBuild is available: v1.2.0 (you have v1.0.1).
+? Update now? (Y/n):
 ```
 
-## 🩺 The `doctor` command
+- When you start `onebuild build`, it simply asks **"Update now?"** — press Enter to update.
+- With other commands you get a short notice at the end of the command.
 
-```powershell
-onebuild doctor
-```
+You can also update on demand at any time:
 
-A quick environment check — useful before your first run or when
-something isn't working:
-
-```
-Info: OS/Arch: windows/amd64
-✔ git is installed (will be used for faster uploads)
-✔ Local config directory is writable (%USERPROFILE%\.onebuild)
-✔ api.github.com is reachable
-✔ A GitHub session is saved
-```
-
-## 🔄 Keeping OneBuild up to date
-
-Every time you run a command like `onebuild build`, OneBuild does a quick
-(a few seconds, silently skipped if offline) check against this
-repository's latest release. If a newer version exists:
-
-```
-⚠ A newer version (v1.1.0) is available. Run 'onebuild update' to update.
-```
-
-To update:
-
-```powershell
+```bash
 onebuild update
 ```
 
-This downloads the correct binary for your OS/architecture from the
-latest GitHub release and replaces the currently running one in place —
-no reinstalling, no manual re-downloading.
+This downloads the right binary for your OS and CPU from the latest GitHub release, **verifies its SHA-256
+checksum**, and replaces the running program in place. No reinstalling, no re-downloading by hand.
+If the automatic update can't write to the install folder (for example `/usr/local/bin`), run it with
+`sudo`, or download the new file from the [releases page](https://github.com/ghaderi0x/onebuild/releases/latest).
+
+---
+
+## 🍎 Signed iOS builds
+
+If you select **iOS - signed**, OneBuild asks for your Apple **Team ID** and export method (`ad-hoc`,
+`app-store`, `development` or `enterprise`). It then checks that your repository has four GitHub Actions
+secrets **before** anything starts, and tells you exactly what's missing:
+
+| Secret | How to get it |
+| :-- | :-- |
+| `IOS_CERTIFICATE_BASE64` | See [certificate without a Mac](#getting-a-certificate-without-a-mac) below. |
+| `IOS_CERTIFICATE_PASSWORD` | The password you choose in `onebuild ios-cert package`. |
+| `IOS_PROVISIONING_PROFILE_BASE64` | Download the `.mobileprovision` from **https://developer.apple.com/account/resources/profiles/list**, then run `onebuild ios-cert encode`. |
+| `KEYCHAIN_PASSWORD` | Any password you invent — it only protects a temporary keychain during the build. |
+
+Add them at `https://github.com/<you>/<repo>/settings/secrets/actions/new`, then choose
+**"I've added them, check again."** You can also skip the signed iOS target or cancel.
+During the build, OneBuild's workflow configures manual code signing and the export options automatically from your profile.
+
+> The **unsigned** iOS target needs no Apple account at all, but the `.ipa` **cannot be installed on a device
+> as-is** — re-sign it with a tool such as AltStore or Sideloadly first.
+
+### Getting a certificate without a Mac
+
+A Mac normally generates the *Certificate Signing Request* (CSR) through Keychain Access — but a CSR is just a
+standard file format, so OneBuild creates it on any OS:
+
+```bash
+onebuild ios-cert csr
+```
+
+1. Open **https://developer.apple.com/account/resources/certificates/add** and choose **Apple Distribution**.
+2. Upload the `.certSigningRequest` file OneBuild created, then download the `.cer` Apple gives you.
+3. Run `onebuild ios-cert package`, give it the `.cer` and your private key, and choose a password. OneBuild builds
+   the `.p12`, base64-encodes it and saves both — ready for `IOS_CERTIFICATE_BASE64` and `IOS_CERTIFICATE_PASSWORD`.
+4. Download your provisioning profile and run `onebuild ios-cert encode path/to/profile.mobileprovision` for `IOS_PROVISIONING_PROFILE_BASE64`.
+
+Packaging uses `openssl` (included with Git for Windows / WSL; preinstalled on macOS and Linux). If it isn't found,
+OneBuild prints the exact commands to run yourself.
 
 ---
 
@@ -640,45 +448,37 @@ no reinstalling, no manual re-downloading.
 
 ```
 onebuild build              Start the interactive build wizard
-onebuild history             Show past builds
-onebuild auth login           One-time: save a GitHub token for future runs
-onebuild auth logout           Remove the saved GitHub token
-onebuild logout                   Shortcut for 'onebuild auth logout'
-onebuild auth status             Show who is currently logged in
-onebuild ios-cert csr           Generate an Apple certificate request (no Mac needed)
-onebuild ios-cert package       Package a downloaded certificate into a .p12
-onebuild ios-cert encode        Base64-encode a file (e.g. a provisioning profile)
-onebuild doctor                Check your local environment
-onebuild update                  Update OneBuild to the latest version
-onebuild version                Print the version number
-onebuild help                    Show this list
+onebuild history            Show past builds
+onebuild auth login         One time: save a GitHub token
+onebuild auth logout        Remove the saved GitHub token
+onebuild logout             Shortcut for 'onebuild auth logout'
+onebuild auth status        Show who is logged in
+onebuild ios-cert csr       Generate an Apple certificate request (no Mac needed)
+onebuild ios-cert package   Package a downloaded certificate into a .p12
+onebuild ios-cert encode    Base64-encode a file (e.g. a provisioning profile)
+onebuild doctor             Check your local environment
+onebuild update             Update OneBuild to the latest version
+onebuild version            Print the version number
+onebuild help               Show this list
 ```
+
+**History** (`onebuild history`) lists every past build with its repository, run link, date and where the
+artifacts were saved. **Doctor** (`onebuild doctor`) checks git, the config folder, network access to
+`api.github.com` and whether you're logged in.
+
+---
 
 ## 🗂️ Where things are stored on your machine
 
-| Path                          | Contents                                                                               |
-| ------------------------------ | ---------------------------------------------------------------------------------------- |
-| `~/.onebuild/session.json`     | Your GitHub login name and encrypted token                                              |
-| `~/.onebuild/local.key`        | The local encryption key used for the token above                                       |
-| `~/.onebuild/history.json`     | Your build history                                                                       |
-| `~/OneBuild-output/ios-cert/`  | Private key, CSR, certificate and provisioning profile files from `onebuild ios-cert`   |
-| `~/OneBuild-output/`           | Downloaded build artifacts                                                              |
-| `~/Desktop/`                   | PDF failure reports, when you ask for one                                               |
+| Path | Contents |
+| :-- | :-- |
+| `~/.onebuild/session.json` | Your GitHub login name and encrypted token |
+| `~/.onebuild/local.key` | Local encryption key for that token |
+| `~/.onebuild/history.json` | Your build history |
+| `~/OneBuild-output/` | Downloaded build artifacts |
+| `~/OneBuild-output/ios-cert/` | Keys, CSR and certificate files from `onebuild ios-cert` |
 
-On Windows, `~` maps to `%USERPROFILE%` (usually `C:\Users\<you>`).
-
-Nothing here is ever sent anywhere except direct HTTPS calls to
-`api.github.com` (and, only during `onebuild update`, to download a new
-binary from this repository's GitHub Releases).
-
-> **A note on local token storage**: the saved GitHub token is encrypted
-> at rest with a locally generated key stored right next to it
-> (`~/.onebuild/local.key`). This protects the token from casual
-> inspection (e.g. opening the file in a text editor) but isn't a
-> substitute for full disk encryption — anyone with the same level of
-> access to your user account could read the key too. Treat
-> `~/.onebuild/` with the same care you'd give any other credential on
-> your machine.
+Nothing here is ever sent to anyone — see [privacy](#-your-code-your-data-your-github).
 
 ---
 
@@ -687,67 +487,90 @@ binary from this repository's GitHub Releases).
 <details>
 <summary><b>Do I need a paid GitHub plan?</b></summary>
 <br>
-No. Public repositories get unlimited free Actions minutes; private
-repositories on the free plan get a monthly quota (2,000 minutes/month as
-of this writing), which is generally plenty for personal projects.
-Building many platforms at once, especially macOS/iOS jobs, uses minutes
-faster than Android/Web alone.
+No. Public repositories get free Actions minutes; private repositories on the free plan get a monthly quota
+(2,000 minutes/month at the time of writing). On private repositories GitHub counts macOS minutes at 10× and
+Windows minutes at 2×, so iOS/macOS jobs use the quota faster. Check GitHub's billing page for current numbers.
 </details>
 
 <details>
-<summary><b>Why did my first build take 13 minutes for just an Android APK?</b></summary>
+<summary><b>My project didn't build. What are the usual causes?</b></summary>
 <br>
-That's normal, and even a bit on the fast side. GitHub's hosted runners
-start from a clean machine every time — installing the Flutter SDK,
-downloading the Gradle wrapper, the Android SDK components, and your
-project's dependencies all happen from scratch on that first run. Later
-builds of the same project are usually a bit faster since pub packages
-get cached, though Gradle itself isn't cached between separate runs yet.
+Wrong Flutter version (set it in the wizard), an app with flavors (enter the flavor name), an app inside a sub-folder
+(OneBuild asks which one), generated files that aren't committed (OneBuild runs <code>build_runner</code> when it's a
+dependency), path dependencies outside the uploaded folder (upload the parent folder instead), or missing Firebase/asset
+files. The failure report shows the log around the error plus a hint when it recognises the problem.
 </details>
 
 <details>
-<summary><b>Can I use this for a company/organization repository?</b></summary>
+<summary><b>Why did my first Android build take ~10 minutes?</b></summary>
 <br>
-Yes — when asked for the repository, choose "existing GitHub repository"
-and point OneBuild at it, as long as your token has access to it.
+GitHub's runners start from a clean machine every time: installing Flutter, the Gradle wrapper, Android SDK
+components and your dependencies all happen from scratch. That's normal.
 </details>
 
 <details>
-<summary><b>Where does the actual Flutter/Xcode/Gradle version come from?</b></summary>
+<summary><b>Where does the Flutter/Xcode/Gradle version come from?</b></summary>
 <br>
-From whatever <code>subosito/flutter-action</code> installs on the
-GitHub-hosted runner at build time (<code>stable</code> channel by
-default) — the same tool most Flutter CI pipelines use.
+From <code>subosito/flutter-action</code> on the GitHub-hosted runner. OneBuild picks the version from your project
+(<code>.fvmrc</code>, <code>pubspec.yaml</code>) or the <code>stable</code> channel, and you can override it in the wizard.
 </details>
 
 <details>
-<summary><b>Can I edit the generated workflow file afterwards?</b></summary>
+<summary><b>Can I use this for a company / organization repository?</b></summary>
 <br>
-Yes, it's a normal file at <code>.github/workflows/onebuild.yml</code> in
-your repo. Re-running <code>onebuild build</code> against the same
-project overwrites it with a freshly generated version based on your
-latest answers, so keep that in mind if you've hand-edited it.
+Yes — choose "existing GitHub repository" and make sure your token has access to it.
 </details>
 
 <details>
-<summary><b>My push/upload failed with a permissions error.</b></summary>
+<summary><b>Can I edit the generated workflow?</b></summary>
 <br>
-Your token has probably expired or doesn't have the right scopes. Run
-<code>onebuild logout</code> then <code>onebuild auth login</code> again
-with a fresh token that has <code>repo</code> and <code>workflow</code>
-scopes.
+Yes, it's a normal file at <code>.github/workflows/onebuild.yml</code>. Running <code>onebuild build</code> again
+regenerates it from your latest answers, so hand edits will be overwritten. The workflow runs only when OneBuild
+(or you, via "Run workflow" on GitHub) starts it — not on every push.
+</details>
+
+<details>
+<summary><b>My upload failed with a permissions error.</b></summary>
+<br>
+Your token probably expired or lacks scopes. Run <code>onebuild logout</code>, then <code>onebuild auth login</code> with a
+fresh token that has <code>repo</code> and <code>workflow</code>.
+</details>
+
+<details>
+<summary><b>What can OneBuild not do?</b></summary>
+<br>
+It doesn't publish to app stores, build iOS app extensions that need extra provisioning profiles, or install private
+(authenticated) pub packages. Unsigned iOS builds must be re-signed before installing on a device.
 </details>
 
 ---
 
-## 🧩 Extending to other frameworks
+## 🛠️ Build from source (for Go developers)
 
-Version 1.0.0 focuses entirely on Flutter, but the design keeps that
-assumption isolated: all of the target definitions and the GitHub Actions
-YAML generation live in `internal/workflow/`, separate from the
-GitHub/upload/history/UI code. Adding support for another framework
-(React Native, plain native Android/iOS, etc.) means adding a new set of
-targets there, not touching the rest of the tool.
+Only needed if you want to compile OneBuild yourself (to audit it or try unreleased changes). Requires
+[Go 1.21+](https://go.dev/dl/) and [Git](https://git-scm.com/downloads).
+
+```bash
+git clone https://github.com/ghaderi0x/onebuild
+cd onebuild
+go test ./...
+go build -o onebuild .
+./onebuild version
+```
+
+On Windows (PowerShell) use `go build -o onebuild.exe .` and run `.\onebuild.exe version`.
+
+---
+
+## 🤝 Contributing & releases
+
+Issues and pull requests are welcome. Please run `go vet ./... && go test ./...` before opening a PR.
+All the target definitions and GitHub Actions YAML generation live in `internal/workflow/`, separate from the
+GitHub, upload, history and UI code — so adding another framework means adding targets there.
+
+**Releasing a new version** (maintainers): push a tag such as `v1.2.0`. The release workflow runs the tests, builds
+binaries for every platform with the version taken from the tag, publishes `checksums.txt`, and creates the GitHub
+release. Every installed OneBuild then offers the update automatically. See also [CHANGELOG.md](CHANGELOG.md) and [SECURITY.md](SECURITY.md).
 
 ---
 
@@ -757,7 +580,10 @@ MIT — see [LICENSE](LICENSE).
 
 <div align="center">
 
-Made with ⚡ by **[A.M.Ghaderi](https://github.com/ghaderi0x)**
-Issues & PRs welcome: [github.com/ghaderi0x/onebuild](https://github.com/ghaderi0x/onebuild)
+<br>
+
+Made with ⚡ by **[A.M.Ghaderi](https://github.com/ghaderi0x)** &nbsp;·&nbsp; If OneBuild saved you a Mac, consider leaving a ⭐
+
+[github.com/ghaderi0x/onebuild](https://github.com/ghaderi0x/onebuild)
 
 </div>

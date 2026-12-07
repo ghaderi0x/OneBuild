@@ -4,9 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	"os"
-	"os/exec"
 	"os/signal"
-	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -24,7 +22,7 @@ const (
 	colorBold   = "\033[1m"
 )
 
-var noColor = os.Getenv("NO_COLOR") != "" || os.Getenv("TERM") == "dumb"
+var noColor = os.Getenv("NO_COLOR") != "" || os.Getenv("TERM") == "dumb" || !enableANSI()
 
 func paint(color, s string) string {
 	if noColor {
@@ -36,14 +34,12 @@ func paint(color, s string) string {
 func Bold(s string) string { return paint(colorBold, s) }
 
 func ClearScreen() {
-	var cmd *exec.Cmd
-	if runtime.GOOS == "windows" {
-		cmd = exec.Command("cmd", "/c", "cls")
-	} else {
-		cmd = exec.Command("clear")
+	if noColor {
+		return
 	}
-	cmd.Stdout = os.Stdout
-	cmd.Run()
+	// ANSI "erase screen + cursor home" works everywhere VT is enabled and
+	// does not depend on a `clear` binary or TERM being set.
+	fmt.Print("\033[2J\033[H")
 }
 
 func Banner() {
@@ -159,13 +155,26 @@ func (s *Spinner) Stop() {
 
 var stdinReader = bufio.NewReader(os.Stdin)
 
+// readLine reads one line from stdin. If stdin is closed (EOF) while we are
+// waiting for an answer there is nothing more to read, so exit instead of
+// looping forever on "Invalid choice".
+func readLine() string {
+	line, err := stdinReader.ReadString('\n')
+	if err != nil && line == "" {
+		fmt.Println()
+		Error("Input ended unexpectedly (no more data on stdin). Run OneBuild in an interactive terminal.")
+		os.Exit(1)
+	}
+	return line
+}
+
 func AskString(label, defaultValue string) string {
 	if defaultValue != "" {
 		fmt.Printf("  %s %s: ", paint(colorCyan, "?"), fmt.Sprintf("%s [%s]", label, defaultValue))
 	} else {
 		fmt.Printf("  %s %s: ", paint(colorCyan, "?"), label)
 	}
-	line, _ := stdinReader.ReadString('\n')
+	line := readLine()
 	line = strings.TrimSpace(line)
 	if line == "" {
 		return defaultValue
@@ -181,36 +190,27 @@ func AskSecret(label string) string {
 }
 
 func readSecretLine() string {
-	restoreEcho := func() {}
-	if runtime.GOOS != "windows" {
-		cmd := exec.Command("stty", "-echo")
-		cmd.Stdin = os.Stdin
-		if err := cmd.Run(); err == nil {
-			restoreEcho = func() {
-				restore := exec.Command("stty", "echo")
-				restore.Stdin = os.Stdin
-				restore.Run()
-			}
-		}
-	}
+	restoreEcho := disableEcho()
 	defer restoreEcho()
 
 	sigCh := make(chan os.Signal, 1)
 	signal.Notify(sigCh, os.Interrupt)
+	done := make(chan struct{})
 	defer func() {
 		signal.Stop(sigCh)
-		close(sigCh)
+		close(done)
 	}()
 	go func() {
-		if _, ok := <-sigCh; ok {
+		select {
+		case <-sigCh:
 			restoreEcho()
 			fmt.Println()
 			os.Exit(130)
+		case <-done:
 		}
 	}()
 
-	line, _ := stdinReader.ReadString('\n')
-	return line
+	return readLine()
 }
 
 func AskYesNo(label string, defaultYes bool) bool {
@@ -219,7 +219,7 @@ func AskYesNo(label string, defaultYes bool) bool {
 		suffix = "y/N"
 	}
 	fmt.Printf("  %s %s (%s): ", paint(colorCyan, "?"), label, suffix)
-	line, _ := stdinReader.ReadString('\n')
+	line := readLine()
 	line = strings.ToLower(strings.TrimSpace(line))
 	if line == "" {
 		return defaultYes
@@ -234,7 +234,7 @@ func AskChoice(label string, options []string) int {
 	}
 	for {
 		fmt.Printf("  %s Enter number: ", paint(colorCyan, ">"))
-		line, _ := stdinReader.ReadString('\n')
+		line := readLine()
 		line = strings.TrimSpace(line)
 		var n int
 		if _, err := fmt.Sscanf(line, "%d", &n); err == nil && n >= 1 && n <= len(options) {
@@ -251,7 +251,7 @@ func AskMultiChoice(label string, options []string) []int {
 	}
 	for {
 		fmt.Printf("  %s Enter numbers: ", paint(colorCyan, ">"))
-		line, _ := stdinReader.ReadString('\n')
+		line := readLine()
 		line = strings.TrimSpace(line)
 		parts := strings.Split(line, ",")
 		seen := map[int]bool{}

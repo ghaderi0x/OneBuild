@@ -1,134 +1,134 @@
+// Package gitcli pushes a project to GitHub with the system git. It never
+// touches the user's own repository: files are copied into a throw-away
+// staging directory which gets its own fresh .git.
 package gitcli
 
 import (
+	"context"
+	"fmt"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"strings"
+	"time"
 )
-
-var defaultExcludes = []string{
-	".dart_tool/",
-	"build/",
-	".gradle/",
-	"**/Pods/",
-	"**/.symlinks/",
-	"**/DerivedData/",
-	"node_modules/",
-	".fvm/",
-	".flutter-plugins",
-	".flutter-plugins-dependencies",
-	".packages",
-	".DS_Store",
-	"*.iml",
-}
 
 func Available() bool {
 	_, err := exec.LookPath("git")
 	return err == nil
 }
 
-func run(dir string, args ...string) (string, error) {
-	cmd := exec.Command("git", args...)
-	cmd.Dir = dir
-	out, err := cmd.CombinedOutput()
-	return string(out), err
-}
-
 func BuildAuthURL(cloneURL, token string) string {
 	const prefix = "https://"
 	if strings.HasPrefix(cloneURL, prefix) {
-		return prefix + token + "@" + strings.TrimPrefix(cloneURL, prefix)
+		return prefix + "x-access-token:" + token + "@" + strings.TrimPrefix(cloneURL, prefix)
 	}
 	return cloneURL
 }
 
-func isRepo(dir string) bool {
-	_, err := run(dir, "rev-parse", "--is-inside-work-tree")
-	return err == nil
+// baseArgs neutralises user/global git configuration that would otherwise
+// break an automated commit or push (signing, hooks templates, credential
+// helpers that open pop-ups, CRLF conversion, ...).
+var baseArgs = []string{
+	"-c", "user.name=OneBuild",
+	"-c", "user.email=onebuild@users.noreply.github.com",
+	"-c", "commit.gpgsign=false",
+	"-c", "tag.gpgsign=false",
+	"-c", "core.autocrlf=false",
+	"-c", "core.safecrlf=false",
+	"-c", "core.longpaths=true",
+	"-c", "core.fsmonitor=false",
+	"-c", "credential.helper=",
+	"-c", "http.postBuffer=524288000",
 }
 
-func writeLocalExcludes(dir string) {
-	gitDir := filepath.Join(dir, ".git", "info")
-	os.MkdirAll(gitDir, 0755)
-	excludePath := filepath.Join(gitDir, "exclude")
-	content := strings.Join(defaultExcludes, "\n") + "\n"
-	existing, _ := os.ReadFile(excludePath)
-	combined := string(existing)
-	if !strings.Contains(combined, "# onebuild-defaults") {
-		combined += "\n# onebuild-defaults\n" + content
-		os.WriteFile(excludePath, []byte(combined), 0644)
+func scrub(s, secret string) string {
+	if secret == "" {
+		return s
 	}
+	return strings.ReplaceAll(s, secret, "***")
 }
 
-func ensureIdentity(dir string) {
-	if out, err := run(dir, "config", "user.email"); err != nil || strings.TrimSpace(out) == "" {
-		run(dir, "config", "user.email", "onebuild@local")
+func run(ctx context.Context, dir, secret string, args ...string) (string, error) {
+	full := append(append([]string{}, baseArgs...), args...)
+	cmd := exec.CommandContext(ctx, "git", full...)
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(),
+		"GIT_TERMINAL_PROMPT=0",
+		"GCM_INTERACTIVE=never",
+		"GIT_ASKPASS=echo",
+		"LC_ALL=C",
+	)
+	out, err := cmd.CombinedOutput()
+	text := scrub(string(out), secret)
+	if err != nil {
+		return text, fmt.Errorf("git %s: %w", args[0], err)
 	}
-	if out, err := run(dir, "config", "user.name"); err != nil || strings.TrimSpace(out) == "" {
-		run(dir, "config", "user.name", "OneBuild")
-	}
+	return text, nil
 }
 
-func HeadCommitSHA(dir string) (string, error) {
-	out, err := run(dir, "rev-parse", "HEAD")
+// lastLines returns the last n non-empty lines of s, for readable errors.
+func lastLines(s string, n int) string {
+	var lines []string
+	for _, l := range strings.Split(s, "\n") {
+		if strings.TrimSpace(l) != "" {
+			lines = append(lines, strings.TrimSpace(l))
+		}
+	}
+	if len(lines) > n {
+		lines = lines[len(lines)-n:]
+	}
+	return strings.Join(lines, " | ")
+}
+
+// PushStaged turns stageDir (already filled with the files to publish) into
+// a one-commit repository and force-pushes it to branch. execPaths lists
+// files that must carry the executable bit (needed on Windows, where the
+// file system has no such bit). It returns the commit SHA.
+func PushStaged(stageDir, cloneURL, token, branch, message string, execPaths []string) (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Minute)
+	defer cancel()
+
+	step := func(args ...string) (string, error) {
+		out, err := run(ctx, stageDir, token, args...)
+		if err != nil {
+			return out, fmt.Errorf("%w: %s", err, lastLines(out, 3))
+		}
+		return out, nil
+	}
+
+	if _, err := step("init", "--template="); err != nil {
+		return "", err
+	}
+	if _, err := step("symbolic-ref", "HEAD", "refs/heads/"+branch); err != nil {
+		return "", err
+	}
+	// -f: the project's own .gitignore must not drop files that OneBuild
+	// already decided to upload.
+	if _, err := step("add", "-A", "-f"); err != nil {
+		return "", err
+	}
+	for start := 0; start < len(execPaths); start += 50 {
+		end := start + 50
+		if end > len(execPaths) {
+			end = len(execPaths)
+		}
+		args := append([]string{"update-index", "--chmod=+x", "--"}, execPaths[start:end]...)
+		if _, err := step(args...); err != nil {
+			return "", err
+		}
+	}
+	if _, err := step("commit", "--no-verify", "-q", "-m", message); err != nil {
+		return "", err
+	}
+
+	pushURL := BuildAuthURL(cloneURL, token)
+	if _, err := step("push", "--force", pushURL, "HEAD:refs/heads/"+branch); err != nil {
+		return "", err
+	}
+
+	out, err := step("rev-parse", "HEAD")
 	if err != nil {
 		return "", err
 	}
 	return strings.TrimSpace(out), nil
-}
-
-func PushDirectory(dir, authURL, branch, commitMessage string) (string, error) {
-	var log strings.Builder
-
-	if !isRepo(dir) {
-		out, err := run(dir, "init")
-		log.WriteString(out)
-		if err != nil {
-			return log.String(), err
-		}
-	}
-
-	writeLocalExcludes(dir)
-	ensureIdentity(dir)
-
-	out, err := run(dir, "add", "-A")
-	log.WriteString(out)
-	if err != nil {
-		return log.String(), err
-	}
-
-	statusOut, _ := run(dir, "status", "--porcelain")
-	if strings.TrimSpace(statusOut) != "" {
-		out, err = run(dir, "commit", "-m", commitMessage)
-		log.WriteString(out)
-		if err != nil {
-			return log.String(), err
-		}
-	}
-
-	out, err = run(dir, "branch", "-M", branch)
-	log.WriteString(out)
-	if err != nil {
-		return log.String(), err
-	}
-
-	if _, err := run(dir, "remote", "get-url", "origin"); err == nil {
-		out, err = run(dir, "remote", "set-url", "origin", authURL)
-	} else {
-		out, err = run(dir, "remote", "add", "origin", authURL)
-	}
-	log.WriteString(out)
-	if err != nil {
-		return log.String(), err
-	}
-	defer run(dir, "remote", "remove", "origin")
-
-	out, err = run(dir, "push", "-u", "origin", branch, "--force")
-	log.WriteString(out)
-	if err != nil {
-		return log.String(), err
-	}
-
-	return log.String(), nil
 }

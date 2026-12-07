@@ -1,6 +1,8 @@
 package selfupdate
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -13,7 +15,8 @@ import (
 	"time"
 )
 
-const releasesURL = "https://api.github.com/repos/ghaderi0x/onebuild/releases/latest"
+// releasesURL is a variable so tests can point it at a local server.
+var releasesURL = "https://api.github.com/repos/ghaderi0x/onebuild/releases/latest"
 
 type ReleaseAsset struct {
 	Name               string `json:"name"`
@@ -26,12 +29,13 @@ type Release struct {
 }
 
 func fetchLatestRelease() (*Release, error) {
-	client := &http.Client{Timeout: 4 * time.Second}
+	client := &http.Client{Timeout: 3 * time.Second}
 	req, err := http.NewRequest(http.MethodGet, releasesURL, nil)
 	if err != nil {
 		return nil, err
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
+	req.Header.Set("User-Agent", "onebuild-cli")
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
@@ -110,7 +114,7 @@ func CheckForUpdate(currentVersion string) (latestVersion string, hasUpdate bool
 }
 
 func downloadAsset(url string) ([]byte, error) {
-	client := &http.Client{Timeout: 120 * time.Second}
+	client := &http.Client{Timeout: 5 * time.Minute}
 	resp, err := client.Get(url)
 	if err != nil {
 		return nil, err
@@ -120,6 +124,42 @@ func downloadAsset(url string) ([]byte, error) {
 		return nil, fmt.Errorf("download failed with status %d", resp.StatusCode)
 	}
 	return io.ReadAll(resp.Body)
+}
+
+// verifyChecksum checks data against the release's checksums.txt (lines of
+// "<sha256>  <file name>"). A release without checksums.txt is accepted; a
+// release whose checksum does not match is rejected.
+func verifyChecksum(rel *Release, assetName string, data []byte) error {
+	var sumsURL string
+	for _, a := range rel.Assets {
+		if a.Name == "checksums.txt" {
+			sumsURL = a.BrowserDownloadURL
+			break
+		}
+	}
+	if sumsURL == "" {
+		return nil
+	}
+	sums, err := downloadAsset(sumsURL)
+	if err != nil {
+		return fmt.Errorf("could not download checksums.txt: %w", err)
+	}
+	actual := sha256.Sum256(data)
+	actualHex := hex.EncodeToString(actual[:])
+	for _, line := range strings.Split(string(sums), "\n") {
+		fields := strings.Fields(strings.TrimSpace(line))
+		if len(fields) < 2 {
+			continue
+		}
+		name := strings.TrimPrefix(fields[len(fields)-1], "*")
+		if name == assetName {
+			if strings.EqualFold(fields[0], actualHex) {
+				return nil
+			}
+			return fmt.Errorf("checksum mismatch for %s (download corrupted or tampered with)", assetName)
+		}
+	}
+	return nil
 }
 
 func PerformUpdate(currentVersion string) (string, error) {
@@ -150,6 +190,13 @@ func PerformUpdate(currentVersion string) (string, error) {
 	data, err := downloadAsset(downloadURL)
 	if err != nil {
 		return "", fmt.Errorf("downloading new version: %w", err)
+	}
+
+	if len(data) < 1024*1024 {
+		return "", fmt.Errorf("downloaded file is too small to be a OneBuild binary (%d bytes)", len(data))
+	}
+	if err := verifyChecksum(rel, assetName, data); err != nil {
+		return "", err
 	}
 
 	exePath, err := os.Executable()

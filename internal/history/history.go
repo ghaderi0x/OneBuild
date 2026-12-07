@@ -50,7 +50,10 @@ func Load() ([]Entry, error) {
 	}
 	var entries []Entry
 	if err := json.Unmarshal(data, &entries); err != nil {
-		return nil, err
+		// A corrupt file must not stop every future build from being
+		// recorded: keep a copy and start a fresh history.
+		_ = os.Rename(fp, fp+".corrupt")
+		return []Entry{}, nil
 	}
 	return entries, nil
 }
@@ -81,11 +84,16 @@ func Update(id string, mutate func(*Entry)) error {
 	if err != nil {
 		return err
 	}
+	found := false
 	for i := range entries {
 		if entries[i].ID == id {
 			mutate(&entries[i])
+			found = true
 			break
 		}
+	}
+	if !found {
+		return nil
 	}
 	return save(entries)
 }
